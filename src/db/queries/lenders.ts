@@ -7,7 +7,7 @@ import {
   mortgageCases,
   type Lender,
 } from "@/db/schema";
-import { normalizeLookupKey } from "@/lib/excel-import/normalize";
+import { normalizeLookupKey } from "@/lib/text-normalization";
 
 export type LenderOption = {
   id: string;

@@ -1,5 +1,5 @@
-import { collapseWhitespace } from "@/lib/excel-import/normalize";
 import { parseLegacyCustomerName } from "@/lib/parse-legacy-customer-name";
+import { collapseWhitespace } from "@/lib/text-normalization";
 
 /**
  * Clean a free-text name part for storage.

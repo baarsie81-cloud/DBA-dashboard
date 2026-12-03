@@ -1,10 +1,9 @@
 /**
- * Short checks for invoice_number column order + Excel reimport protection.
+ * Short checks for invoice_number column order and form parsing.
  * Run: npx tsx scripts/verify-invoice-number.ts
  */
 import { normalizeMortgageColumnOrder } from "../src/lib/mortgage-column-order";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { parseMortgageFormData } from "../src/lib/mortgage-validation";
 
 function assert(condition: boolean, message: string) {
   if (!condition) throw new Error(message);
@@ -34,17 +33,14 @@ assert(
   "no duplicate invoice_number",
 );
 
-const importSource = readFileSync(
-  resolve("src/lib/excel-import/run-import.ts"),
-  "utf8",
-);
+const form = new FormData();
+form.set("customer1LastName", "Testdossier");
+form.set("phase", "prospect");
+form.set("invoiceNumber", "  DBA-TEST-2026-001  ");
+const parsed = parseMortgageFormData(form);
 assert(
-  importSource.includes("invoice_number"),
-  "excel reimport documents invoice_number as dashboard-only",
-);
-assert(
-  !/invoiceNumber:\s*payload/.test(importSource),
-  "excel reimport must not set invoiceNumber from payload",
+  parsed.ok && parsed.data.invoiceNumber === "DBA-TEST-2026-001",
+  "invoice number is trimmed",
 );
 
 console.log("verify-invoice-number: OK");

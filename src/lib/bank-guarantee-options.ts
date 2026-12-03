@@ -1,4 +1,4 @@
-import { normalizeLookupKey } from "@/lib/excel-import/normalize";
+import { normalizeLookupKey } from "@/lib/text-normalization";
 
 /**
  * Canonical values stored in mortgage_cases.bank_guarantee (text).
@@ -138,19 +138,6 @@ export function formatBankGuaranteeCompact(
   }
   if (parsed.legacy) return parsed.legacy;
   return "—";
-}
-
-/**
- * Normalize Excel BG/WBS only when the mapping is unambiguous.
- * Otherwise keep the historical text as-is.
- */
-export function normalizeBankGuaranteeFromExcel(
-  raw: string | null,
-): string | null {
-  if (raw == null) return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  return resolveCanonicalBankGuarantee(trimmed) ?? trimmed;
 }
 
 export function isAllowedBankGuaranteeValue(value: string | null): boolean {
