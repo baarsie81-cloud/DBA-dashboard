@@ -61,7 +61,7 @@ async function check(name, run) { await run(); checks++; console.log(`PASS ${nam
 
 await check('all protected server actions reject before validation or database access', async () => {
   let count = 0;
-  for (const file of ['mortgage-actions.ts', 'advisor-actions.ts', 'excel-import-actions.ts', 'lender-actions.ts']) {
+  for (const file of ['mortgage-actions.ts', 'advisor-actions.ts', 'lender-actions.ts']) {
     const e = environment();
     for (const action of Object.values(e.load(`src/lib/${file}`, true))) {
       if (typeof action !== 'function') continue;
@@ -70,7 +70,7 @@ await check('all protected server actions reject before validation or database a
     }
     assert.equal(e.dbCalls(), 0);
   }
-  assert.equal(count, 17);
+  assert.equal(count, 15);
 });
 await check('every exported database query rejects before database access', async () => {
   let count = 0;

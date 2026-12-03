@@ -21,7 +21,7 @@ export async function withTestSession<T>(run: () => Promise<T>): Promise<T> {
   const token = `${encoded}.${createHmac("sha256", secret).update(encoded).digest("base64url")}`;
   const cookies = new RequestCookies(new Headers({ cookie: `${SESSION_COOKIE_NAME}=${token}` }));
   // These are test-only contexts; the actual session verifier remains in use.
-  const work = { route: "/__verification", isStaticGeneration: false } as Parameters<typeof workAsyncStorage.run>[0];
+  const work = { route: "/__verification", isStaticGeneration: false } as unknown as Parameters<typeof workAsyncStorage.run>[0];
   const request = { type: "request", phase: "render", cookies } as unknown as Parameters<typeof workUnitAsyncStorage.run>[0];
   try {
     return await workAsyncStorage.run(work, () => workUnitAsyncStorage.run(request, run));

@@ -6,7 +6,6 @@ import {
   bankGuaranteeFromFormFields,
   composeBankGuarantee,
   formatBankGuaranteeCompact,
-  normalizeBankGuaranteeFromExcel,
   parseBankGuaranteeUi,
   resolveCanonicalBankGuarantee,
 } from "../src/lib/bank-guarantee-options";
@@ -163,25 +162,6 @@ assert(
     }) as { ok: true; value: string }
   ).value === "Bankgarantie geregeld",
   "type overrides legacy",
-);
-
-// Excel import
-assert(
-  normalizeBankGuaranteeFromExcel("Bankgarantie geregeld") ===
-    "Bankgarantie geregeld",
-  "excel exact",
-);
-assert(
-  normalizeBankGuaranteeFromExcel("BG gesteld") === "Bankgarantie geregeld",
-  "excel alias",
-);
-assert(
-  normalizeBankGuaranteeFromExcel("Aangevraagd") === "Aangevraagd",
-  "excel unknown kept",
-);
-assert(
-  normalizeBankGuaranteeFromExcel("gesteld") === "gesteld",
-  "excel ambiguous kept",
 );
 
 console.log("verify-bank-guarantee-ui: OK");

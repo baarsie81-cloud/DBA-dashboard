@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  images: {
+    // The dashboard only serves the bundled DBA logo.
+    unoptimized: true,
+  },
 };
 
 export default nextConfig;
