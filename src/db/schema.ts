@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -169,3 +171,16 @@ export type MortgageCaseAdvisor = typeof mortgageCaseAdvisors.$inferSelect;
 export type DashboardSetting = typeof dashboardSettings.$inferSelect;
 export type ExcelImport = typeof excelImports.$inferSelect;
 export type MortgagePhase = (typeof mortgagePhaseEnum.enumValues)[number];
+
+export const dashboardUsers = pgTable("dashboard_users", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  role: text("role", { enum: ["manager", "medewerker"] }).notNull().default("medewerker"),
+  active: boolean("active").notNull().default(true),
+  authUserId: text("auth_user_id").unique(),
+}, (table) => [
+  check("dashboard_users_name_check", sql`length(btrim(${table.name})) BETWEEN 1 AND 120`),
+  check("dashboard_users_email_check", sql`length(${table.email}) BETWEEN 3 AND 254 AND ${table.email} = lower(btrim(${table.email}))`),
+  check("dashboard_users_role_check", sql`${table.role} IN ('manager', 'medewerker')`),
+]);

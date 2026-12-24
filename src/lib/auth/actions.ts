@@ -1,34 +1,31 @@
 "use server";
 
+import { NEON_AUTH_COOKIE_PREFIX } from "@neon/auth/server";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { verifyCredentials } from "./password";
-import { createSession, destroySession, DASHBOARD_HOME } from "./session";
-
-export type LoginState = {
-  error?: string;
-};
-
-export async function loginAction(
-  _prevState: LoginState,
-  formData: FormData,
-): Promise<LoginState> {
-  const username = String(formData.get("username") ?? "").trim();
-  const password = String(formData.get("password") ?? "");
-
-  if (!username || !password) {
-    return { error: "Gebruikersnaam of wachtwoord is onjuist." };
-  }
-
-  const valid = await verifyCredentials(username, password);
-  if (!valid) {
-    return { error: "Gebruikersnaam of wachtwoord is onjuist." };
-  }
-
-  await createSession(username);
-  redirect(DASHBOARD_HOME);
-}
+import { appOrigin, IDLE_COOKIE_NAME, sameOrigin } from "./config";
+import { neonAuth } from "./neon";
 
 export async function logoutAction(): Promise<void> {
-  await destroySession();
+  const requestHeaders = await headers();
+  if (!sameOrigin(requestHeaders)) return;
+  const jar = await cookies();
+  try {
+    const { error } = await neonAuth(requestHeaders).signOut();
+    if (error) console.warn("dba_auth_sign_out_failed");
+  } catch {
+    console.warn("dba_auth_sign_out_failed");
+  }
+  for (const { name } of jar.getAll()) {
+    if (name.startsWith(NEON_AUTH_COOKIE_PREFIX) || name === IDLE_COOKIE_NAME) {
+      jar.set(name, "", {
+        httpOnly: true,
+        secure: name.startsWith(NEON_AUTH_COOKIE_PREFIX) || appOrigin().startsWith("https:"),
+        sameSite: "lax",
+        path: "/",
+        maxAge: 0,
+      });
+    }
+  }
   redirect("/login");
 }

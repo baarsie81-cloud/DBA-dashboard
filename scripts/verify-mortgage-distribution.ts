@@ -62,6 +62,7 @@ async function main() {
   const queries: { name: string; sql: string }[] = [];
   let captured = { query: "", params: [] as unknown[] };
   const proxy = drizzle(async (query, params) => {
+    if (query.includes('"dashboard_users"')) return { rows: [["synthetic-dashboard-id", "medewerker"]] };
     captured = { query, params };
     return { rows: [] };
   });

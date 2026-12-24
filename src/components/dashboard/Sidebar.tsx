@@ -101,8 +101,11 @@ function NavEntry({ item, active }: { item: NavItem; active: boolean }) {
   );
 }
 
-export function Sidebar() {
+export function Sidebar({ canManageUsers }: { canManageUsers: boolean }) {
   const pathname = usePathname();
+  const managementNav: NavItem[] = canManageUsers
+    ? [...adminNav, { href: "/gebruikersbeheer", label: "Gebruikersbeheer", icon: Users, enabled: true }]
+    : adminNav;
 
   return (
     <aside className="sticky top-0 hidden h-screen w-[250px] shrink-0 flex-col self-start bg-dba-dark-green text-white lg:flex">
@@ -130,7 +133,7 @@ export function Sidebar() {
             Beheer
           </p>
           <ul className="flex flex-col gap-0.5">
-            {adminNav.map((item) => (
+            {managementNav.map((item) => (
               <li key={item.href}>
                 <NavEntry item={item} active={pathname === item.href} />
               </li>
