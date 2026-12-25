@@ -1,130 +1,53 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import {
-  DASHBOARD_HOME,
-  SESSION_COOKIE_NAME,
-  SESSION_MAX_AGE_SECONDS,
-} from "./config";
+import { cookies, headers } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
+import { findActiveUser } from "@/db/queries/dashboard-users";
+import { appOrigin, DASHBOARD_HOME, IDLE_COOKIE_NAME, SESSION_MAX_AGE_SECONDS } from "./config";
+import { issueActivity, readActivity } from "./idle";
+import { freshIdentity, neonAuth } from "./neon";
 
-type SessionPayload = {
-  version: 2;
-  username: string;
-  exp: number;
-};
-
-function getSessionSecret(): string {
-  const secret = process.env.SESSION_SECRET;
-  if (!secret || secret.length < 32) {
-    throw new Error(
-      "SESSION_SECRET must be set to a random string of at least 32 characters.",
-    );
-  }
-  return secret;
+function idleSecret(): string {
+  return process.env.DBA_IDLE_COOKIE_SECRET ?? "";
 }
 
-function encodePayload(payload: SessionPayload): string {
-  return Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
-}
-
-function sign(encodedPayload: string, secret: string): string {
-  return createHmac("sha256", secret).update(encodedPayload).digest("base64url");
-}
-
-function createToken(username: string): { token: string; expiresAt: number } {
-  const secret = getSessionSecret();
-  const payload: SessionPayload = {
-    version: 2,
-    username,
-    exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_SECONDS,
-  };
-  const encoded = encodePayload(payload);
-  return {
-    token: `${encoded}.${sign(encoded, secret)}`,
-    expiresAt: payload.exp * 1000,
-  };
-}
-
-function parseToken(token: string): SessionPayload | null {
-  try {
-    const secret = getSessionSecret();
-    const parts = token.split(".");
-    if (parts.length !== 2) return null;
-    const [encoded, signature] = parts;
-    if (!encoded || !signature) return null;
-
-    const expected = sign(encoded, secret);
-    const left = Buffer.from(signature);
-    const right = Buffer.from(expected);
-    if (left.length !== right.length || !timingSafeEqual(left, right)) {
-      return null;
-    }
-
-    const payload = JSON.parse(
-      Buffer.from(encoded, "base64url").toString("utf8"),
-    ) as SessionPayload;
-
-    if (
-      payload.version !== 2 ||
-      typeof payload.username !== "string" ||
-      !process.env.AUTH_USERNAME ||
-      payload.username !== process.env.AUTH_USERNAME ||
-      !Number.isSafeInteger(payload.exp) ||
-      payload.exp <= Math.floor(Date.now() / 1000) ||
-      payload.exp > Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_SECONDS
-    ) {
-      return null;
-    }
-
-    return payload;
-  } catch {
-    return null;
-  }
-}
-
-function cookieOptions() {
-  return {
+export async function markActivity(sessionId: string): Promise<number> {
+  const token = issueActivity(sessionId, idleSecret(), Date.now());
+  (await cookies()).set(IDLE_COOKIE_NAME, token.value, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax" as const,
+    secure: appOrigin().startsWith("https:"),
+    sameSite: "lax",
     path: "/",
     maxAge: SESSION_MAX_AGE_SECONDS,
-  };
-}
-
-export async function createSession(username: string): Promise<number> {
-  const jar = await cookies();
-  const { token, expiresAt } = createToken(username);
-  jar.set(SESSION_COOKIE_NAME, token, cookieOptions());
-  jar.delete("dba_session");
-  return expiresAt;
-}
-
-export async function destroySession(): Promise<void> {
-  const jar = await cookies();
-  jar.delete("dba_session");
-  jar.set(SESSION_COOKIE_NAME, "", {
-    ...cookieOptions(),
-    maxAge: 0,
   });
+  return token.expiresAt;
 }
 
-export async function getSession(): Promise<SessionPayload | null> {
+export const getSession = cache(async () => {
+  const cookie = (await cookies()).get(IDLE_COOKIE_NAME);
+  if (!cookie) return null;
+  const requestHeaders = await headers();
   try {
-    const jar = await cookies();
-    const token = jar.get(SESSION_COOKIE_NAME)?.value;
-    if (!token) return null;
-    return parseToken(token);
+    const activity = readActivity(cookie.value, idleSecret(), Date.now());
+    if (!activity) return null;
+    const identity = await freshIdentity(neonAuth(requestHeaders));
+    if (!identity || identity.sessionId !== activity.sessionId) return null;
+    const user = await findActiveUser(identity);
+    return user && { ...user, expiresAt: activity.exp * 1000, sessionId: identity.sessionId };
   } catch {
+    console.warn("dba_auth_session_check_failed");
     return null;
   }
+});
+
+export async function requireSession() {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  return session;
 }
 
-export async function requireSession(): Promise<SessionPayload> {
-  const session = await getSession();
-  if (!session) {
-    redirect("/login");
-  }
+export async function requireManager() {
+  const session = await requireSession();
+  if (session.role !== "manager") notFound();
   return session;
 }
 

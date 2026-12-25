@@ -13,45 +13,13 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Authenticatie
 
-Er is bewust **één gedeelde organisatielogin** voor heel DBA Advies (geen aparte gebruikersaccounts).
+Gebruikers melden zich aan via `/login` met een persoonlijke e-mailcode van Neon Auth. Managers beheren toegang via `/gebruikersbeheer`. De server controleert bij ieder beveiligd verzoek de actuele toegang. Na één uur zonder verlengende activiteit is opnieuw inloggen nodig.
 
-Zet in `.env` (zie `.env.example`):
+Gebruik `.env.example` voor de namen van de instellingen. Werk met een aparte synthetische database en Auth-omgeving. Zie [het authenticatie- en vrijgavedraaiboek](docs/auth-security.md) voor de productie-inrichting.
 
-```bash
-AUTH_USERNAME=dba
-AUTH_PASSWORD_HASH=...
-SESSION_SECRET=...   # minstens 32 willekeurige tekens
-```
+## Database
 
-Genereer een wachtwoord-hash:
-
-```bash
-npm run auth:hash -- "jouw-sterke-wachtwoord"
-```
-
-Plak alleen de hash in `AUTH_PASSWORD_HASH` (Vercel/env). Nooit het plaintext-wachtwoord committen.
-
-- Niet ingelogd → redirect naar `/login`
-- Inloggen → sessiecookie (HttpOnly, SameSite=Lax, Secure in productie, 10 uur)
-- Uitloggen (sidebar) → sessie wissen → `/login`
-
-## Database (Neon / PostgreSQL)
-
-1. Kopieer `.env.example` naar `.env` en vul `DATABASE_URL` in.
-2. Genereer/pas migraties toe:
-
-```bash
-npm run db:generate
-npm run db:migrate
-```
-
-3. Optioneel ontwikkeldata laden:
-
-```bash
-npm run db:seed
-```
-
-De UI gebruikt in deze fase nog mockdata; de database is nog niet aangesloten op de dashboardtabel.
+Gebruik de Drizzle-commando’s uitsluitend op de bedoelde database. Een lege ontwikkelomgeving heeft voor migratie 0010 lokaal de rol `dba_dashboard_runtime` nodig. De productiestap gebruikt uitsluitend de vooraf beoordeelde SQL uit het draaiboek wegens de historische migratieregistratie. Gebruik ontwikkelseeds alleen in een synthetische omgeving.
 
 ## Stack
 
@@ -60,4 +28,4 @@ De UI gebruikt in deze fase nog mockdata; de database is nog niet aangesloten op
 - Tailwind CSS
 - lucide-react (iconen)
 - Drizzle ORM + Neon/PostgreSQL
-- bcryptjs (gedeelde login)
+- Neon Auth (persoonlijke e-mailcodes)
