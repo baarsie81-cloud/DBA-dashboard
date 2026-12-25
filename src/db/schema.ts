@@ -179,8 +179,10 @@ export const dashboardUsers = pgTable("dashboard_users", {
   role: text("role", { enum: ["manager", "medewerker"] }).notNull().default("medewerker"),
   active: boolean("active").notNull().default(true),
   authUserId: text("auth_user_id").unique(),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
 }, (table) => [
   check("dashboard_users_name_check", sql`length(btrim(${table.name})) BETWEEN 1 AND 120`),
   check("dashboard_users_email_check", sql`length(${table.email}) BETWEEN 3 AND 254 AND ${table.email} = lower(btrim(${table.email}))`),
   check("dashboard_users_role_check", sql`${table.role} IN ('manager', 'medewerker')`),
+  check("dashboard_users_archived_employee_check", sql`${table.archivedAt} IS NULL OR (${table.role} = 'medewerker' AND NOT ${table.active})`),
 ]);

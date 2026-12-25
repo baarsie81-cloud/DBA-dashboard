@@ -78,6 +78,13 @@
       "when": 1798117200000,
       "tag": "0010_dashboard_users",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798225200000,
+      "tag": "0011_archive_blocked_employees",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { addEmployeeAction, blockEmployeeAction, type ManageUserResult } from "./actions";
+import { addEmployeeAction, archiveEmployeeAction, blockEmployeeAction, type ManageUserResult } from "./actions";
 
 const fieldClass = "h-10 w-full rounded-lg border border-dba-border bg-dba-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-dba-green";
 const initial: ManageUserResult = {};
@@ -35,16 +35,20 @@ export function AddEmployeeForm() {
   );
 }
 
-export function BlockEmployeeForm({ id, name }: { id: string; name: string }) {
-  const [result, action, pending] = useActionState(blockEmployeeAction, initial);
+export function EmployeeAccessForm({ id, name, active }: { id: string; name: string; active: boolean }) {
+  const [result, action, pending] = useActionState(active ? blockEmployeeAction : archiveEmployeeAction, initial);
+  const label = active ? "Toegang intrekken" : "Archiveren";
+  const confirmation = active
+    ? `Wil je de toegang van ${name} intrekken?`
+    : `Wil je ${name} archiveren? De toegang blijft geblokkeerd en de medewerker verdwijnt uit het overzicht.`;
   return (
     <form action={action} onSubmit={(event) => {
-      if (!window.confirm(`Wil je de toegang van ${name} intrekken?`)) event.preventDefault();
+      if (!window.confirm(confirmation)) event.preventDefault();
     }} className="flex flex-col items-start gap-1">
       <input type="hidden" name="id" value={id} />
-      <button type="submit" disabled={pending} aria-label={`Toegang intrekken voor ${name}`}
+      <button type="submit" disabled={pending} aria-label={`${label} voor ${name}`}
         className="min-h-9 rounded-lg border border-dba-border px-3 text-sm font-medium text-red-800 hover:bg-red-50 disabled:opacity-60">
-        {pending ? "Bezig…" : "Toegang intrekken"}
+        {pending ? "Bezig…" : label}
       </button>
       <Feedback result={result} />
     </form>

@@ -36,7 +36,8 @@ export async function listDashboardUsers() {
     email: dashboardUsers.email,
     role: dashboardUsers.role,
     active: dashboardUsers.active,
-  }).from(dashboardUsers).orderBy(dashboardUsers.name, dashboardUsers.email);
+  }).from(dashboardUsers).where(isNull(dashboardUsers.archivedAt))
+    .orderBy(dashboardUsers.name, dashboardUsers.email);
 }
 
 export async function insertEmployee(name: string, email: string) {
@@ -52,5 +53,16 @@ export async function blockEmployee(id: string) {
   const [user] = await getDb().update(dashboardUsers).set({ active: false })
     .where(and(eq(dashboardUsers.id, id), eq(dashboardUsers.role, "medewerker"), eq(dashboardUsers.active, true)))
     .returning({ id: dashboardUsers.id });
+  return user ?? null;
+}
+
+export async function archiveEmployee(id: string) {
+  const [user] = await getDb().update(dashboardUsers).set({ archivedAt: sql`now()` })
+    .where(and(
+      eq(dashboardUsers.id, id),
+      eq(dashboardUsers.role, "medewerker"),
+      eq(dashboardUsers.active, false),
+      isNull(dashboardUsers.archivedAt),
+    )).returning({ id: dashboardUsers.id });
   return user ?? null;
 }
