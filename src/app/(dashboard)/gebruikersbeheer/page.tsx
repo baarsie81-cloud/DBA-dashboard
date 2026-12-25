@@ -1,7 +1,7 @@
 import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
 import { listDashboardUsers } from "@/db/queries/dashboard-users";
 import { requireManager } from "@/lib/auth/session";
-import { AddEmployeeForm, BlockEmployeeForm } from "./forms";
+import { AddEmployeeForm, EmployeeAccessForm } from "./forms";
 
 export default async function GebruikersbeheerPage() {
   await requireManager();
@@ -22,7 +22,8 @@ export default async function GebruikersbeheerPage() {
                 {user.role === "manager" ? "Manager" : "Medewerker"} · {user.active ? "Actief" : "Geblokkeerd"}
               </p>
             </div>
-            {user.role === "medewerker" && user.active && <BlockEmployeeForm id={user.id} name={user.name} />}
+            {user.role === "medewerker" && <EmployeeAccessForm key={String(user.active)}
+              id={user.id} name={user.name} active={user.active} />}
           </div>
         ))}
       </section>
