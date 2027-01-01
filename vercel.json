@@ -3,7 +3,8 @@
   "git": {
     "deploymentEnabled": {
       "codex/dba-urgente-securityronde": false,
-      "codex/dba-persoonlijke-toegang": false
+      "codex/dba-persoonlijke-toegang": false,
+      "codex/dba-hypotheek-drizzle-journaal": false
     }
   }
 }
